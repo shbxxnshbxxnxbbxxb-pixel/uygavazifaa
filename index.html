@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>CS2Coin</title>
+    
+    <!-- Telegram Web App skripti -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Tailwind CSS ulanishi -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Geist ) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Ikonkalar uchun Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --tg-bg-color: var(--tg-theme-bg-color, #181818 );
+            --tg-text-color: var(--tg-theme-text-color, #ffffff);
+            --tg-hint-color: var(--tg-theme-hint-color, #aaaaaa);
+            --tg-button-color: var(--tg-theme-button-color, #007bff);
+            --tg-button-text-color: var(--tg-theme-button-text-color, #ffffff);
+            --gold-color: #FFD700;
+            --gradient-start: #2a2a2e;
+            --gradient-end: #1c1c1e;
+        }
+
+        body {
+            font-family: 'Geist Sans', sans-serif;
+            background: linear-gradient(180deg, var(--gradient-start), var(--gradient-end));
+            color: var(--tg-text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .main-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+        }
+
+        .coin-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 800;
+            gap: 10px;
+        }
+
+        .coin-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%; /* Rasm dumaloq bo'lishi uchun */
+        }
+
+        .click-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        #coinButton {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #4a4a4a, #2a2a2a); /* Orqa fonni rasmga moslashtirish */
+            box-shadow: 0 0 40px rgba(200, 200, 200, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Rasm chetdan chiqib ketmasligi uchun */
+        }
+        
+        #coinButton:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 20px rgba(220, 220, 220, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .coin-image {
+            width: 100%; /* Rasmni to'liq qoplashi uchun */
+            height: 100%;
+            object-fit: cover; /* Rasm nisbatlarini saqlagan holda to'ldirish */
+            pointer-events: none;
+        }
+
+        .floating-text {
+            position: absolute;
+            font-size: 36px;
+            font-weight: bold;
+            color: white;
+            opacity: 1;
+            animation: floatUp 1.5s ease-out forwards;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-100px);
+            }
+        }
+
+        .bottom-nav {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 8px;
+            background-color: rgba(40, 40, 40, 0.8);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-button {
+            background-color: transparent;
+            border: none;
+            color: var(--tg-hint-color);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        
+        .nav-button.active {
+            color: var(--tg-text-color);
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-button i {
+            font-size: 20px;
+        }
+
+        .modal {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--gradient-end);
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+            z-index: 100;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal.show {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            color: var(--tg-hint-color);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .item-card {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .item-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .item-icon {
+            font-size: 24px;
+            width: 40px;
+            text-align: center;
+        }
+        
+        .buy-button {
+            background-color: var(--tg-button-color);
+            color: var(--tg-button-text-color);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        
+        .buy-button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+        
+        .buy-button:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+        
+        .task-completed {
+            color: var(--gold-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- Yuqori qism: Foydalanuvchi va tangalar -->
+        <div class="top-section text-center">
+            <p id="userName" class="font-medium text-lg">Foydalanuvchi</p>
+            <div class="coin-display">
+                <!-- RASM O'ZGARTIRILDI -->
+                <img src="https://cslabez.com/wp-content/uploads/2025/01/Guide-to-Best-Bot-Commands.jpg" alt="Coin" class="coin-icon">
+                <span id="coinCount">0</span>
+            </div>
+            <p class="text-sm text-gray-400">+<span id="autoclickerRate">0</span>/soat</p>
+        </div>
+
+        <!-- Markaziy qism: Tangani bosish maydoni -->
+        <div class="click-area">
+            <div id="coinButton">
+                <!-- RASM O'ZGARTIRILDI -->
+                <img src="https://cslabez.com/wp-content/uploads/2025/01/Guide-to-Best-Bot-Commands.jpg" alt="CS2Coin" class="coin-image">
+            </div>
+        </div>
+
+        <!-- Pastki qism: Navigatsiya -->
+        <div class="bottom-nav">
+            <button id="boostBtn" class="nav-button">
+                <i class="fa-solid fa-rocket"></i>
+                <span>Boost</span>
+            </button>
+            <button id="tasksBtn" class="nav-button">
+                <i class="fa-solid fa-list-check"></i>
+                <span>Topshiriqlar</span>
+            </button>
+            <button id="autoclickerBtn" class="nav-button">
+                <i class="fa-solid fa-robot"></i>
+                <span>Avto-klik</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Boost Modal -->
+    <div id="boostModal" class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">Kuchaytirgichlar (Boost )</h2>
+            <button class="close-button" onclick="closeModal('boostModal')">&times;</button>
+        </div>
+        <div id="boost-list">
+            <!-- Boostlar dinamik tarzda qo'shiladi -->
+        </div>
+    </div>
+
+    <!-- Tasks Modal -->
+    <div id="tasksModal" class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">Topshiriqlar</h2>
+            <button class="close-button" onclick="closeModal('tasksModal')">&times;</button>
+        </div>
+        <div id="task-list">
+            <!-- Topshiriqlar dinamik tarzda qo'shiladi -->
+        </div>
+    </div>
+    
+    <!-- Autoclicker Modal -->
+    <div id="autoclickerModal" class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">Avto-klik (Soatlik daromad)</h2>
+            <button class="close-button" onclick="closeModal('autoclickerModal')">&times;</button>
+        </div>
+        <div id="autoclicker-list">
+            <!-- Avto-klik elementlari dinamik tarzda qo'shiladi -->
+        </div>
+    </div>
+
+
+    <script>
+        const tg = window.Telegram.WebApp;
+
+        // Elementlarni topish
+        const coinCountDisplay = document.getElementById('coinCount');
+        const coinButton = document.getElementById('coinButton');
+        const userNameDisplay = document.getElementById('userName');
+        const autoclickerRateDisplay = document.getElementById('autoclickerRate');
+
+        // O'yin holati (state)
+        let state = {
+            coins: 0,
+            clickPower: 1,
+            autoclickerRate: 0,
+            boosts: {
+                multiTap: { level: 1, price: 50, power: 1 },
+                energyLimit: { level: 1, price: 100, value: 1000 }
+            },
+            autoclickers: [
+                { id: 'bot1', name: 'Oddiy Bot', level: 0, price: 200, rate: 10 },
+                { id: 'bot2', name: 'Tezkor Bot', level: 0, price: 1000, rate: 50 },
+                { id: 'bot3', name: 'Pro Bot', level: 0, price: 5000, rate: 250 },
+            ],
+            tasks: [
+                { id: 'tgChannel', name: 'Telegram kanalga obuna', reward: 5000, completed: false, url: 'https://t.me/telegram' },
+                { id: 'youtube', name: 'YouTube kanalga obuna', reward: 5000, completed: false, url: 'https://youtube.com' },
+                { id: 'friend', name: 'Do\'st taklif qilish', reward: 10000, completed: false, url: null }
+            ]
+        };
+
+        // --- Boshlang'ich sozlash ---
+        function initializeApp( ) {
+            tg.ready();
+            tg.expand();
+            
+            // Foydalanuvchi ma'lumotlarini olish
+            if (tg.initDataUnsafe.user) {
+                userNameDisplay.textContent = tg.initDataUnsafe.user.first_name || 'Foydalanuvchi';
+            }
+            
+            loadState(); // Saqlangan holatni yuklash
+            updateUI();
+
+            // Avto-klikni har soniyada ishlatish
+            setInterval(applyAutoclicker, 1000);
+            
+            // Holatni har 10 soniyada saqlash
+            setInterval(saveState, 10000);
+        }
+
+        // --- UI (Interfeys) yangilash ---
+        function updateUI() {
+            coinCountDisplay.textContent = Math.floor(state.coins).toLocaleString('en-US');
+            autoclickerRateDisplay.textContent = state.autoclickerRate.toLocaleString('en-US');
+            
+            // Modallarni yangilash
+            renderBoosts();
+            renderTasks();
+            renderAutoclickers();
+        }
+
+        // --- Tangalarni bosish mantig'i ---
+        coinButton.addEventListener('pointerdown', (e) => {
+            state.coins += state.clickPower;
+            updateUI();
+            
+            // Animatsiya
+            const x = e.clientX;
+            const y = e.clientY;
+            showFloatingText(`+${state.clickPower}`, x, y);
+        });
+
+        function showFloatingText(text, x, y) {
+            const floatingText = document.createElement('div');
+            floatingText.className = 'floating-text';
+            floatingText.textContent = text;
+            document.body.appendChild(floatingText);
+
+            floatingText.style.left = `${x - floatingText.clientWidth / 2}px`;
+            floatingText.style.top = `${y - floatingText.clientHeight / 2}px`;
+
+            floatingText.addEventListener('animationend', () => {
+                floatingText.remove();
+            });
+        }
+
+        // --- Avto-klik mantig'i ---
+        function applyAutoclicker() {
+            const coinsPerSecond = state.autoclickerRate / 3600;
+            state.coins += coinsPerSecond;
+            updateUI();
+        }
+
+        // --- Ma'lumotlarni saqlash va yuklash ---
+        function saveState() {
+            localStorage.setItem('cs2coin_state', JSON.stringify(state));
+            // console.log("Holat saqlandi.");
+        }
+
+        function loadState() {
+            const savedState = localStorage.getItem('cs2coin_state');
+            if (savedState) {
+                state = JSON.parse(savedState);
+                // console.log("Holat yuklandi.");
+            }
+        }
+
+        // --- Modal oynalar bilan ishlash ---
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+            document.querySelectorAll('.nav-button').forEach(btn => btn.classList.remove('active'));
+            
+            let activeBtnId;
+            if (modalId === 'boostModal') activeBtnId = 'boostBtn';
+            if (modalId === 'tasksModal') activeBtnId = 'tasksBtn';
+            if (modalId === 'autoclickerModal') activeBtnId = 'autoclickerBtn';
+            
+            if(activeBtnId) document.getElementById(activeBtnId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            document.querySelectorAll('.nav-button').forEach(btn => btn.classList.remove('active'));
+        }
+
+        document.getElementById('boostBtn').onclick = () => openModal('boostModal');
+        document.getElementById('tasksBtn').onclick = () => openModal('tasksModal');
+        document.getElementById('autoclickerBtn').onclick = () => openModal('autoclickerModal');
+
+        // --- Boost'larni render qilish ---
+        function renderBoosts() {
+            const boostList = document.getElementById('boost-list');
+            boostList.innerHTML = '';
+            
+            const multiTap = state.boosts.multiTap;
+            boostList.innerHTML += `
+                <div class="item-card">
+                    <div class="item-info">
+                        <div class="item-icon"><i class="fa-solid fa-hand-pointer"></i></div>
+                        <div>
+                            <p class="font-bold">Multi-tap</p>
+                            <p class="text-sm text-gray-400">Har bosishda +1 | Daraja ${multiTap.level}</p>
+                        </div>
+                    </div>
+                    <button class="buy-button" onclick="buyBoost('multiTap')" ${state.coins < multiTap.price ? 'disabled' : ''}>
+                        <i class="fa-solid fa-coins"></i> ${multiTap.price.toLocaleString('en-US')}
+                    </button>
+                </div>
+            `;
+        }
+        
+        function buyBoost(boostId) {
+            if (boostId === 'multiTap') {
+                const boost = state.boosts.multiTap;
+                if (state.coins >= boost.price) {
+                    state.coins -= boost.price;
+                    state.clickPower += 1;
+                    boost.level += 1;
+                    boost.price = Math.floor(boost.price * 1.8);
+                    updateUI();
+                }
+            }
+        }
+
+        // --- Topshiriqlarni render qilish ---
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = '';
+            state.tasks.forEach(task => {
+                taskList.innerHTML += `
+                    <div class="item-card">
+                        <div class="item-info">
+                            <div class="item-icon ${task.completed ? 'task-completed' : ''}"><i class="fa-solid fa-check-circle"></i></div>
+                            <div>
+                                <p class="font-bold">${task.name}</p>
+                                <p class="text-sm text-yellow-400">+${task.reward.toLocaleString('en-US')}</p>
+                            </div>
+                        </div>
+                        <button class="buy-button" onclick="completeTask('${task.id}')" ${task.completed ? 'disabled' : ''}>
+                            ${task.completed ? 'Bajarildi' : 'Bajarish'}
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function completeTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (task && !task.completed) {
+                if (task.url) {
+                    tg.openLink(task.url);
+                }
+                // Haqiqiy integratsiyada, bot orqali tekshiruv bo'lishi kerak.
+                // Hozir biz shunchaki bajarildi deb hisoblaymiz.
+                task.completed = true;
+                state.coins += task.reward;
+                updateUI();
+            }
+        }
+        
+        // --- Avto-kliklarni render qilish ---
+        function renderAutoclickers() {
+            const list = document.getElementById('autoclicker-list');
+            list.innerHTML = '';
+            state.autoclickers.forEach(bot => {
+                list.innerHTML += `
+                    <div class="item-card">
+                        <div class="item-info">
+                            <div class="item-icon"><i class="fa-solid fa-robot"></i></div>
+                            <div>
+                                <p class="font-bold">${bot.name} (Daraja ${bot.level})</p>
+                                <p class="text-sm text-gray-400">+${bot.rate.toLocaleString('en-US')} / soat</p>
+                            </div>
+                        </div>
+                        <button class="buy-button" onclick="buyAutoclicker('${bot.id}')" ${state.coins < bot.price ? 'disabled' : ''}>
+                            <i class="fa-solid fa-coins"></i> ${bot.price.toLocaleString('en-US')}
+                        </button>
+                    </div>
+                `;
+            });
+        }
+        
+        function buyAutoclicker(botId) {
+            const bot = state.autoclickers.find(b => b.id === botId);
+            if (bot && state.coins >= bot.price) {
+                state.coins -= bot.price;
+                bot.level += 1;
+                state.autoclickerRate += bot.rate;
+                bot.price = Math.floor(bot.price * 1.5);
+                updateUI();
+            }
+        }
+
+        // Ilovani ishga tushirish
+        initializeApp();
+    </script>
+</body>
+</html>
